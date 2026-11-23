@@ -1,7 +1,9 @@
 import { clearSession, getToken } from "@/src/session";
 
 // Guarded: if the build is ever missing this variable, the app must still open (a throw here crashes it on launch).
-export const BACKEND_URL = ((process.env.EXPO_PUBLIC_BACKEND_URL as string | undefined) ?? "").replace(/\/$/, "");
+// The web portal build (served by the backend itself) talks to whatever site it was opened from.
+const SAME_ORIGIN = process.env.EXPO_PUBLIC_WEB_SAME_ORIGIN === "1" && typeof window !== "undefined" && !!window.location?.origin;
+export const BACKEND_URL = (SAME_ORIGIN ? window.location.origin : ((process.env.EXPO_PUBLIC_BACKEND_URL as string | undefined) ?? "")).replace(/\/$/, "");
 export const API = `${BACKEND_URL}/api`;
 export const WS_BASE = `${BACKEND_URL.replace(/^http/, "ws")}/api/ws`;
 

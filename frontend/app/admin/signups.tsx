@@ -7,6 +7,8 @@ import { Btn, ErrorBlock, Header, Loading, Mono, Pill, useToast } from "@/src/ui
 import { makeStyles, spacing } from "@/src/theme";
 
 type Signup = { id: string; store_name: string; contact_name: string; email: string; phone: string | null; address: string | null; message: string | null; status: "pending" | "approved" | "declined"; created_at: string; email_status?: string; business_type?: string };
+type Callback = { id: string; name: string; phone: string; business: string | null; message: string | null; status: "new" | "called"; created_at: string; sms_status: string | null };
+const SMS_NOTE: Record<string, string> = { no_dispatch_phone: "NO TEXT · SET DISPATCH PHONE IN DRIVERS", not_configured: "NO TEXT · TWILIO NOT SET", failed: "TEXT FAILED" };
 const TYPE_LABEL: Record<string, string> = { store: "STORE", law_office: "LAW OFFICE", flower_shop: "FLOWER SHOP", pharmacy: "PHARMACY", other: "OTHER" };
 
 // Admin: approve (creates the store + emails a set-password link) or decline shop sign-up requests.
@@ -30,6 +32,33 @@ export default function SignupsScreen() {
   };
   const pending = q.data?.filter((r) => r.status === "pending") ?? [];
   const done = q.data?.filter((r) => r.status !== "pending") ?? [];
+  const cb = useQuery({ queryKey: ["admin-callbacks"], queryFn: () => api<Callback[]>("/admin/callback-requests") });
+  const markCalled = async (c: Callback) => {
+    setBusy(c.id);
+    try {
+      await api(`/admin/callback-requests/${c.id}`, { method: "PUT", body: { status: c.status === "new" ? "called" : "new" } });
+      cb.refetch();
+    } catch (e: any) {
+      toast.show(e.message, "red");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const callRow = (c: Callback) => (
+    <View key={c.id} style={s.item} testID={`callback-request-${c.id}`}>
+      <View style={s.top}>
+        <Mono style={s.name}>{c.name}{c.business ? ` · ${c.business}` : ""}</Mono>
+        <Pill label={c.status === "new" ? "call back" : "called"} tone={c.status === "new" ? "yellow" : "light"} />
+      </View>
+      <Mono style={s.meta}>{c.phone} · {new Date(c.created_at).toLocaleString()}{c.sms_status && SMS_NOTE[c.sms_status] ? ` · ${SMS_NOTE[c.sms_status]}` : ""}</Mono>
+      {c.message ? <Mono style={s.msg}>“{c.message}”</Mono> : null}
+      <View style={s.actions}>
+        <Btn testID={`callback-toggle-${c.id}`} label={c.status === "new" ? "MARK CALLED" : "MARK NOT CALLED"} variant={c.status === "new" ? undefined : "outline"}
+          loading={busy === c.id} disabled={!!busy} onPress={() => markCalled(c)} style={{ flex: 1 }} />
+      </View>
+    </View>
+  );
+  const newCalls = cb.data?.filter((c) => c.status === "new") ?? [];
 
   const row = (r: Signup) => (
     <View key={r.id} style={s.item} testID={`signup-request-${r.id}`}>
@@ -53,9 +82,11 @@ export default function SignupsScreen() {
 
   return (
     <View style={s.root} testID="admin-signups-screen">
-      <Header title="SIGN-UP REQUESTS" subtitle="New shops asking to join" />
+      <Header title="SIGN-UP REQUESTS" subtitle="New shops and callback requests" />
       {q.isLoading ? <Loading /> : q.error ? <ErrorBlock message={(q.error as Error).message} onRetry={q.refetch} /> : (
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} />}>
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); cb.refetch(); }} />}>
+          <Mono style={s.section} testID="callbacks-section">CALLBACK REQUESTS · {newCalls.length} TO CALL</Mono>
+          {cb.data?.length ? cb.data.slice(0, 30).map(callRow) : <Mono style={[s.meta, { padding: spacing.lg }]} testID="callbacks-empty">No callback requests yet.</Mono>}
           <Mono style={s.section}>WAITING · {pending.length}</Mono>
           {pending.length ? pending.map(row) : <Mono style={[s.meta, { padding: spacing.lg }]} testID="signups-empty">No requests waiting.</Mono>}
           {done.length ? <Mono style={s.section}>DECIDED</Mono> : null}

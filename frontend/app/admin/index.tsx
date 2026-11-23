@@ -159,7 +159,7 @@ export default function AdminDashboard() {
             <Ionicons name="person-add" size={24} color={colors.onSurface} />
             <View style={{ flex: 1, gap: 2 }}>
               <Display style={s.rowTitle}>SIGN-UP REQUESTS</Display>
-              <Mono style={s.meta}>Approve new shops from the landing page</Mono>
+              <Mono style={s.meta}>Approve new shops and call back website visitors</Mono>
             </View>
             <Ionicons name="chevron-forward" size={22} color={colors.onSurface} />
           </Pressable>

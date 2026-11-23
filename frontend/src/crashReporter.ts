@@ -6,7 +6,8 @@ import Constants from "expo-constants";
 // DashLocal (Admin › Crash reports), right away if possible, otherwise on the next launch.
 // Imported first in app/_layout.tsx so it also catches errors thrown while the rest of the app loads.
 const KEY = "dashlocal_pending_crash";
-const URL_BASE = (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/$/, "");
+const SAME_ORIGIN = process.env.EXPO_PUBLIC_WEB_SAME_ORIGIN === "1" && typeof window !== "undefined" && !!window.location?.origin; // web portal build, as in api.ts
+const URL_BASE = (SAME_ORIGIN ? window.location.origin : process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/$/, "");
 
 function device() {
   let model: string | null = null;

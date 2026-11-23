@@ -13,6 +13,7 @@ import { LogoMark } from "@/src/components/brand/Logo";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/src/api";
+import CallbackForm from "@/src/components/CallbackForm";
 
 const HERO = "https://images.unsplash.com/photo-1575663620136-5ebbfcc2c597?crop=entropy&cs=srgb&fm=jpg&q=80&w=1600";
 
@@ -228,6 +229,14 @@ export default function Landing() {
               <BrandButton testID="landing-track-button" label="Track order" variant="gold" icon="locate-outline" disabled={!code.trim()} onPress={track} />
             </View>
           </View>
+        </View>
+
+        {/* Request a callback */}
+        <View style={[s.container, s.section]} testID="landing-callback">
+          <Kicker>Talk to us</Kicker>
+          <Text style={s.h2}>Want us to call you?</Text>
+          <Text style={[s.body, { marginBottom: 12 }]}>Leave your number and DashLocal dispatch will call you back, usually the same day.</Text>
+          <CallbackForm wide={wide} />
         </View>
 
         {/* Footer */}
