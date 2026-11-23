@@ -90,6 +90,15 @@ async def track_result(prefix: str, code: str, last4: str, request: Request) -> 
         rows.append(f"<p><b>Driver:</b> {escape(t['driver']['name'])}</p>")
     if s.get("window_label"):
         rows.append(f"<p><b>Delivery window:</b> {escape(s['window_label'])}</p>")
+    if status == "delivered":
+        if s.get("delivered_at"):
+            rows.append(f"<p><b>Delivered at:</b> {nice_time(s['delivered_at'])} on {datetime.fromisoformat(s['delivered_at']).astimezone(TZ).strftime('%a %b %-d')}</p>")
+        if priv.get("pod_photo_url"):  # short-lived signed link (2 h), same site, so img-src 'self' covers it
+            rows.append(f'<p><b>Doorstep photo:</b></p><img src="{escape(priv["pod_photo_url"])}" alt="Photo of your delivery at the door" '
+                        'style="width:100%;max-height:420px;object-fit:cover;border-radius:12px;background:#eee" data-testid="pod-photo">'
+                        '<p class="upd">Photo taken by your driver at drop-off.</p>')
+        elif s.get("has_signature"):
+            rows.append("<p><b>Proof:</b> signed for at the door.</p>")
     live = status in ("pending", "arrived") and t.get("driver") and t["driver"].get("lat") is not None and priv.get("lat") is not None
     nonce = secrets.token_urlsafe(16)
     map_html, csp = "", CSP
@@ -114,7 +123,7 @@ if(j.stop&&j.stop.status!=='{status}'){{location.reload()}}}}).catch(function(){
 <div class="card"><p class="big">{escape(headline)}</p>{"".join(rows)}{map_html}
 <form method="post" action="{prefix}/track"><input type="hidden" name="code" value="{escape(code)}"><input type="hidden" name="last4" value="{escape(last4)}">
 <button class="btn dark" type="submit">Refresh</button></form>
-<p class="upd">For delivery notes and photo proof, open the DashLocal app.</p></div>{links(prefix)}""", cache=False, csp=csp)
+<p class="upd">For delivery notes and more, open the DashLocal app.</p></div>{links(prefix)}""", cache=False, csp=csp)
 
 
 def store_page(prefix: str) -> HTMLResponse:

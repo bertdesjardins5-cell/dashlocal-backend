@@ -17,11 +17,15 @@ from services import realtime
 router = APIRouter(prefix="/api")
 
 
+BEST_TIMES = {"anytime": "Any time", "morning": "Morning (9–12)", "afternoon": "Afternoon (12–5)", "evening": "Evening (5–8)"}
+
+
 class CallbackIn(BaseModel):
     name: str = Field(max_length=80)
     phone: str = Field(max_length=30)
     business: str = Field("", max_length=120)
     message: str = Field("", max_length=500)
+    best_time: str = "anytime"
     website: str = ""  # honeypot: real visitors never see or fill this
 
 
@@ -40,8 +44,10 @@ async def request_callback(body: CallbackIn, request: Request):
         raise HTTPException(400, "Enter your name")
     if not phone:
         raise HTTPException(400, "Enter a phone number we can call, e.g. 519-555-0123")
+    if body.best_time not in BEST_TIMES:
+        raise HTTPException(400, "Pick a time for us to call")
     doc = {"id": str(uuid.uuid4()), "name": name, "phone": phone, "business": business or None, "message": message or None,
-           "status": "new", "created_at": now_iso(), "sms_status": "pending"}
+           "best_time": body.best_time, "status": "new", "created_at": now_iso(), "sms_status": "pending"}
     await db.callback_requests.insert_one({**doc})
     base = (await db.settings.find_one({"key": "public_base"}, {"_id": 0}) or {}).get("value")
     realtime.spawn(notify_dispatch(doc, base))  # in the background so a slow email/text never delays the visitor
@@ -52,7 +58,8 @@ async def notify_dispatch(doc: dict, base):
     status = await text_dispatch(doc)
     await db.callback_requests.update_one({"id": doc["id"]}, {"$set": {"sms_status": status}})
     name, phone, business, message = doc["name"], doc["phone"], doc.get("business") or "", doc.get("message") or ""
-    rows = "".join(f"<p><b>{k}:</b> {escape(v)}</p>" for k, v in (("Name", name), ("Phone", phone), ("Business", business), ("Message", message)) if v)
+    rows = "".join(f"<p><b>{k}:</b> {escape(v)}</p>" for k, v in (("Name", name), ("Phone", phone), ("Best time to call", BEST_TIMES[doc["best_time"]]),
+                                                                  ("Business", business), ("Message", message)) if v)
     await onboarding.notify_admin(f"Callback request from {name}", f"<p>Someone asked DashLocal to call them back.</p>{rows}", base)
 
 
@@ -66,7 +73,7 @@ async def text_dispatch(d: dict) -> str:
     except Exception:
         return "not_configured"
     who = f"{d['name']}" + (f" ({d['business']})" if d.get("business") else "")
-    body = f"DashLocal callback request: {who} at {d['phone']}." + (f" \"{d['message'][:120]}\"" if d.get("message") else "")
+    body = f"DashLocal callback request: {who} at {d['phone']}, best time: {BEST_TIMES[d.get('best_time') or 'anytime'].lower()}." + (f" \"{d['message'][:120]}\"" if d.get("message") else "")
     try:
         await run_in_threadpool(lambda: tw.messages.create(to=to, from_=stop_routes.twilio_number(), body=body))
         return "sent"

@@ -7,7 +7,8 @@ import { Btn, ErrorBlock, Header, Loading, Mono, Pill, useToast } from "@/src/ui
 import { makeStyles, spacing } from "@/src/theme";
 
 type Signup = { id: string; store_name: string; contact_name: string; email: string; phone: string | null; address: string | null; message: string | null; status: "pending" | "approved" | "declined"; created_at: string; email_status?: string; business_type?: string };
-type Callback = { id: string; name: string; phone: string; business: string | null; message: string | null; status: "new" | "called"; created_at: string; sms_status: string | null };
+type Callback = { id: string; name: string; phone: string; business: string | null; message: string | null; status: "new" | "called"; created_at: string; sms_status: string | null; best_time?: string };
+const BEST_TIME: Record<string, string> = { anytime: "ANY TIME", morning: "MORNING 9–12", afternoon: "AFTERNOON 12–5", evening: "EVENING 5–8" };
 const SMS_NOTE: Record<string, string> = { no_dispatch_phone: "NO TEXT · SET DISPATCH PHONE IN DRIVERS", not_configured: "NO TEXT · TWILIO NOT SET", failed: "TEXT FAILED" };
 const TYPE_LABEL: Record<string, string> = { store: "STORE", law_office: "LAW OFFICE", flower_shop: "FLOWER SHOP", pharmacy: "PHARMACY", other: "OTHER" };
 
@@ -50,6 +51,7 @@ export default function SignupsScreen() {
         <Mono style={s.name}>{c.name}{c.business ? ` · ${c.business}` : ""}</Mono>
         <Pill label={c.status === "new" ? "call back" : "called"} tone={c.status === "new" ? "yellow" : "light"} />
       </View>
+      {c.best_time ? <Mono style={[s.meta, { fontWeight: "700" }]} testID={`callback-best-time-${c.id}`}>CALL: {BEST_TIME[c.best_time] ?? c.best_time.toUpperCase()}</Mono> : null}
       <Mono style={s.meta}>{c.phone} · {new Date(c.created_at).toLocaleString()}{c.sms_status && SMS_NOTE[c.sms_status] ? ` · ${SMS_NOTE[c.sms_status]}` : ""}</Mono>
       {c.message ? <Mono style={s.msg}>“{c.message}”</Mono> : null}
       <View style={s.actions}>
