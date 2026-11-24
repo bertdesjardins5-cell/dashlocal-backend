@@ -1,13 +1,17 @@
 """Desktop Control Center data: delivery search, live driver positions, driver earnings."""
+import csv
+import io
 import re
 from datetime import date as date_cls, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from core import ADMIN_ONLY, db, now_iso, today_str
-from routes import billing
+from core import ADMIN_ONLY, db, issue_token, now_iso, require_admin as admin_user_dep, today_str
+from routes import billing, linkpages
+from routes.merchants import csv_safe
 
 router = APIRouter(prefix="/api")
 
@@ -62,7 +66,9 @@ async def live_drivers():
             total = await db.stops.count_documents({"route_id": r["id"]})
             done = await db.stops.count_documents({"route_id": r["id"], "status": {"$in": ["delivered", "failed"]}})
             nxt = await db.stops.find_one({"route_id": r["id"], "status": {"$in": ["pending", "arrived"]}}, {"_id": 0, "address": 1, "customer_name": 1}, sort=[("seq", 1)])
-            prog = {"route_id": r["id"], "route_name": r["name"], "status": r["status"], "total": total, "done": done, "next_address": (nxt or {}).get("address")}
+            left = await db.stops.find({"route_id": r["id"], "status": {"$in": ["pending", "arrived"]}}, {"_id": 0, "lat": 1, "lng": 1, "seq": 1}).sort("seq", 1).to_list(200)
+            prog = {"route_id": r["id"], "route_name": r["name"], "status": r["status"], "total": total, "done": done, "next_address": (nxt or {}).get("address"),
+                    "remaining": [{"lat": x["lat"], "lng": x["lng"]} for x in left if x.get("lat") is not None]}
         out.append({"id": d["id"], "name": d["name"], "vehicle": d.get("vehicle"), "lat": d.get("lat"), "lng": d.get("lng"),
                     "updated_at": d.get("updated_at"), "route": prog})
     return sorted(out, key=lambda x: (x["route"] is None or x["route"]["status"] != "active", x["name"]))
@@ -90,6 +96,41 @@ async def set_pay(body: PayIn):
 
 @router.get("/admin/driver-earnings", dependencies=ADMIN_ONLY)
 async def driver_earnings(start: Optional[str] = None, end: Optional[str] = None):
+    return await compute_earnings(start, end)
+
+
+class EarningsLinkIn(BaseModel):
+    start: str
+    end: str
+
+
+@router.post("/admin/driver-earnings/link")
+async def earnings_link(body: EarningsLinkIn, u: dict = Depends(admin_user_dep)):
+    """Short-lived (5 min) download link so the spreadsheet opens in a browser tab or the phone's browser without a sign-in header."""
+    await compute_earnings(body.start, body.end)  # validates the dates
+    tok = issue_token(u["id"], u["role"], purpose="earnings", minutes=5, start=body.start, end=body.end)
+    return {"path": f"/api/admin/driver-earnings.csv?token={tok}", "expires_in": 300}
+
+
+@router.get("/admin/driver-earnings.csv")
+async def earnings_csv(token: str = ""):
+    p = linkpages.download_payload(token, "earnings")
+    if p.get("role") != "admin":
+        raise linkpages.LinkPageError("earnings", "wrong", 403)
+    e = await compute_earnings(p.get("start"), p.get("end"))
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Driver", "Period start", "Period end", "Delivered drops", "Failed attempts", "Km", "Drop + km fees (CAD)",
+                f"Estimated pay (CAD) at {e['pay']['share_pct']:g}% / failed {e['pay']['failed_pct']:g}%"])
+    for r in e["drivers"]:
+        w.writerow([csv_safe(r["driver_name"]), e["start"], e["end"], r["delivered"], r["failed"], r["km"], f"{r['fees']:.2f}", f"{r['earnings']:.2f}"])
+    w.writerow(["TOTAL", e["start"], e["end"], sum(r["delivered"] for r in e["drivers"]), sum(r["failed"] for r in e["drivers"]),
+                round(sum(r["km"] for r in e["drivers"]), 1), f"{sum(r['fees'] for r in e['drivers']):.2f}", f"{e['total']:.2f}"])
+    return Response(buf.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="dashlocal-driver-earnings-{e["start"]}-to-{e["end"]}.csv"', "Cache-Control": "no-store"})
+
+
+async def compute_earnings(start: Optional[str], end: Optional[str]) -> dict:
     """Per driver for routes run between start and end (inclusive, YYYY-MM-DD; default: this week Mon–today).
     Pay = share % × (drop fee + distance fee) for delivered drops; failed attempts earn failed % of that. Priority surcharge and tax excluded."""
     today = date_cls.fromisoformat(today_str())

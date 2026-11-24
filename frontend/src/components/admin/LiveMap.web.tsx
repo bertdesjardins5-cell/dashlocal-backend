@@ -13,6 +13,9 @@ var map=L.map('m').setView([43.45,-80.49],12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 var layer=L.layerGroup().addTo(map),fitted=false;
 window.addEventListener('message',function(e){var d=e.data;if(!d||d.type!=='drivers')return;layer.clearLayers();var pts=[];
+ d.drivers.forEach(function(x){if(x.stops.length){var line=[[x.lat,x.lng]].concat(x.stops);
+   L.polyline(line,{color:x.color,weight:x.active?4:3,opacity:x.active?0.9:0.55,dashArray:x.active?null:'6 6'}).addTo(layer);
+   x.stops.forEach(function(p,i){pts.push(p);L.circleMarker(p,{radius:i===0?7:5,color:'#fff',weight:2,fillColor:x.color,fillOpacity:1}).addTo(layer)})}});
  d.drivers.forEach(function(x){pts.push([x.lat,x.lng]);L.marker([x.lat,x.lng],{icon:L.divIcon({className:'',iconSize:[0,0],
   html:'<div class="pin" style="background:'+x.color+'">'+x.label.replace(/</g,'&lt;')+'</div>'})}).addTo(layer)});
  if(pts.length&&!fitted){fitted=true;if(pts.length===1)map.setView(pts[0],14);else map.fitBounds(pts,{padding:[50,50],maxZoom:15})}});
@@ -29,7 +32,8 @@ export default function LiveMap({ drivers, height }: { drivers: LiveDriver[]; he
     drivers: placed.map((d) => {
       const key = `${(d.lat as number).toFixed(4)},${(d.lng as number).toFixed(4)}`;
       const n = (seen[key] = (seen[key] ?? -1) + 1); // drivers at the same spot (e.g. all at the depot) fan out downwards
-      return { lat: (d.lat as number) - n * 0.0012, lng: d.lng, label: d.name, color: d.active ? colors.brandPrimary : colors.surfaceInverse };
+      return { lat: (d.lat as number) - n * 0.0012, lng: d.lng, label: d.name, active: d.active, stops: d.remaining.map((p) => [p.lat, p.lng]),
+        color: d.active ? colors.brandPrimary : colors.surfaceInverse };
     }),
   };
   const json = JSON.stringify(payload);

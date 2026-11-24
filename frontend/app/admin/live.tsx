@@ -9,7 +9,7 @@ import { ErrorBlock, Header, Loading, Mono, Pill } from "@/src/ui";
 import { makeStyles, spacing, useTheme } from "@/src/theme";
 
 type Row = { id: string; name: string; vehicle: string | null; lat: number | null; lng: number | null; updated_at: string | null;
-  route: { route_id: string; route_name: string; status: string; total: number; done: number; next_address: string | null } | null };
+  route: { route_id: string; route_name: string; status: string; total: number; done: number; next_address: string | null; remaining: { lat: number; lng: number }[] } | null };
 
 const ago = (iso: string | null) => {
   if (!iso) return "never";
@@ -25,7 +25,7 @@ export default function AdminLive() {
   const { height } = useWindowDimensions();
   const { colors } = useTheme();
   const q = useQuery({ queryKey: ["live-drivers"], queryFn: () => api<Row[]>("/admin/live-drivers"), refetchInterval: 10000 });
-  const drivers = (q.data ?? []).map((d) => ({ id: d.id, name: d.name, lat: d.lat, lng: d.lng, active: d.route?.status === "active" }));
+  const drivers = (q.data ?? []).map((d) => ({ id: d.id, name: d.name, lat: d.lat, lng: d.lng, active: d.route?.status === "active", remaining: d.route?.remaining ?? [] }));
 
   const list = (
     <ScrollView style={desktop ? s.sideList : undefined}>
@@ -46,7 +46,7 @@ export default function AdminLive() {
 
   return (
     <View style={s.root} testID="admin-live-screen">
-      <Header title="LIVE TRACKING" subtitle="Red = on route · updates every 10 s while a driver's app is open" />
+      <Header title="LIVE TRACKING" subtitle="Red = on route, solid line = stops still to do · dashed = planned for today · updates every 10 s" />
       {q.isLoading ? <Loading /> : q.error ? <ErrorBlock message={(q.error as Error).message} onRetry={q.refetch} /> : desktop ? (
         <View style={{ flex: 1, flexDirection: "row", gap: spacing.lg, padding: spacing.lg }}>
           <View style={{ flex: 1 }}><LiveMap drivers={drivers} height={Math.max(420, height - 190)} /></View>

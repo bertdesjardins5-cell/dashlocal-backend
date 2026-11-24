@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { Linking, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { addDays, api, dayLabel, depotToday } from "@/src/api";
+import { addDays, api, BACKEND_URL, dayLabel, depotToday } from "@/src/api";
 import { Btn, ErrorBlock, Header, Loading, Mono, useToast } from "@/src/ui";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 
@@ -25,9 +25,30 @@ export default function AdminEarnings() {
   const [share, setShare] = useState("");
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(false);
+  const [dl, setDl] = useState(false);
   useEffect(() => {
     if (q.data) { setShare(String(q.data.pay.share_pct)); setFailed(String(q.data.pay.failed_pct)); }
   }, [q.data?.pay.share_pct, q.data?.pay.failed_pct]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const download = async () => {
+    // Safari blocks window.open after an await, so open the tab synchronously inside the tap
+    const popup = Platform.OS === "web" ? window.open("", "_blank") : null;
+    setDl(true);
+    try {
+      const r = await api<{ path: string }>("/admin/driver-earnings/link", { method: "POST", body: { start, end } });
+      const url = `${BACKEND_URL}${r.path}`;
+      if (Platform.OS === "web") {
+        if (popup) popup.location.href = url;
+        else window.location.href = url;
+      } else await Linking.openURL(url);
+      toast.show("SPREADSHEET DOWNLOADING", "green");
+    } catch (e: any) {
+      popup?.close();
+      toast.show(e.message, "red");
+    } finally {
+      setDl(false);
+    }
+  };
 
   const save = async () => {
     const sp = Number(share), fp = Number(failed);
@@ -74,6 +95,9 @@ export default function AdminEarnings() {
             <Mono style={s.note}>
               Pay = {q.data?.pay.share_pct}% of the drop fee + distance fee for each delivered drop. A failed attempt earns {q.data?.pay.failed_pct}% of that. Priority surcharges and tax aren&apos;t included.
             </Mono>
+            <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
+              <Btn testID="earnings-download" label="DOWNLOAD SPREADSHEET (CSV)" icon="download" variant="dark" loading={dl} disabled={!q.data?.drivers.length} onPress={download} />
+            </View>
           </>
         )}
         <Mono style={s.section}>PAY RULE</Mono>

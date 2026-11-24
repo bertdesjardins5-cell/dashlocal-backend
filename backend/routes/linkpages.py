@@ -11,6 +11,7 @@ HOW_TO_GET_NEW = {
     "mstatement": "Sign in to your DashLocal store portal, open <b>Invoices</b> and tap <b>Statement PDF</b> for the month you need.",
     "invoice": "Sign in to your DashLocal store portal and open <b>Invoices</b> to download any invoice, or reply to your invoice email and we'll resend it.",
     "report": "Go back to your store portal and tap <b>Download CSV</b> again. Report links last 5 minutes.",
+    "earnings": "Go back to <b>Driver earnings</b> in the Control Center and tap <b>Download spreadsheet</b> again. Download links last 5 minutes.",
     "proof": "Ask the store that sent your delivery for a fresh proof-of-delivery link, or open your order in the DashLocal app.",
 }
 
