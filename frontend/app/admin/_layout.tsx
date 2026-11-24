@@ -5,11 +5,13 @@ import { useSession } from "@/src/session";
 import SignInForm from "@/src/components/SignInForm";
 import { Header, Loading } from "@/src/ui";
 import { makeStyles } from "@/src/theme";
+import DesktopShell, { useDesktop } from "@/src/components/admin/DesktopShell";
 
 // Every Admin screen requires the dispatch admin sign-in.
 export default function AdminLayout() {
   const s = useStyles();
   const { ready, user } = useSession();
+  const desktop = useDesktop();
   if (!ready) return <View style={s.root}><Header title="CONTROL CENTER" /><Loading /></View>;
   if (user?.role !== "admin") {
     return (
@@ -19,6 +21,7 @@ export default function AdminLayout() {
       </View>
     );
   }
+  if (desktop) return <DesktopShell><Stack screenOptions={{ headerShown: false }} /></DesktopShell>;
   return <Stack screenOptions={{ headerShown: false }} />;
 }
 

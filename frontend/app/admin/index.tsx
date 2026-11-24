@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { addDays, api, dayLabel, depotToday, Driver } from "@/src/api";
+import { api, dayLabel, depotToday, Driver } from "@/src/api";
 import LowRatingAlerts from "@/src/components/LowRatingAlerts";
 import RatingsCard from "@/src/components/RatingsCard";
 import DriverAwardCard from "@/src/components/DriverAwardCard";
@@ -12,14 +12,15 @@ import AlertTrends from "@/src/components/AlertTrends";
 import ApologyCodes from "@/src/components/ApologyCodes";
 import DailyDigest from "@/src/components/DailyDigest";
 import { clearSession } from "@/src/session";
-import AutoDispatch from "@/src/components/AutoDispatch";
+import DispatchPanel from "@/src/components/admin/DispatchPanel";
+import OverviewDesktop from "@/src/components/admin/OverviewDesktop";
+import { useDesktop } from "@/src/components/admin/DesktopShell";
 import { queryClient } from "@/src/query-client";
 import Badges, { Badge } from "@/src/components/Badges";
 import type { SetupStatus } from "./setup";
-import { Btn, Display, ErrorBlock, Header, Loading, Mono, Pill, statusTone, useToast } from "@/src/ui";
+import { Display, ErrorBlock, Header, Loading, Mono, Pill, statusTone, useToast } from "@/src/ui";
 import { makeStyles, spacing, useTheme } from "@/src/theme";
 
-type Zone = { zone: string; postal_code: string; count: number };
 type RouteRow = { id: string; name: string; status: string; total: number; completed: number; driver: Driver | null; planned_distance_m: number; service_date: string };
 let setupOpened = false;
 type Analytics = {
@@ -29,15 +30,15 @@ type Analytics = {
 };
 
 export default function AdminDashboard() {
+  return useDesktop() ? <OverviewDesktop /> : <PhoneDashboard />;
+}
+
+function PhoneDashboard() {
   const s = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const toast = useToast();
-  const [assign, setAssign] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState<string | null>(null);
-
-  const [day, setDay] = useState(depotToday());
   const setup = useQuery({ queryKey: ["setup"], queryFn: () => api<SetupStatus>("/admin/setup") });
   useFocusEffect(useCallback(() => { setup.refetch(); }, [setup.refetch])); // banner count stays current
   useEffect(() => {
@@ -47,33 +48,14 @@ export default function AdminDashboard() {
       router.push("/admin/setup");
     }
   }, [setup.data?.show, router]);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(depotToday(), i));
   const an = useQuery({ queryKey: ["analytics"], queryFn: () => api<Analytics>("/analytics"), refetchInterval: 10000 });
-  const zones = useQuery({ queryKey: ["zones", day], queryFn: () => api<Zone[]>(`/zones?date=${day}`) });
   const routes = useQuery({ queryKey: ["routes"], queryFn: () => api<RouteRow[]>("/routes"), refetchInterval: 10000 });
-  const drivers = useQuery({ queryKey: ["drivers"], queryFn: () => api<(Driver & { route: any })[]>("/drivers") });
   const cards = useQuery({
     queryKey: ["scorecards"],
     queryFn: () => api<{ driver: Driver; on_time_rate: number | null; drops_per_hour: number; delivered: number; avg_rating: number | null; trend: number[]; badges: Badge[] }[]>("/scorecards"),
   });
 
-  const refresh = () => { an.refetch(); zones.refetch(); routes.refetch(); drivers.refetch(); cards.refetch(); setup.refetch(); queryClient.invalidateQueries({ queryKey: ["dispatch-preview"] }); };
-
-  const batch = async (zone: string) => {
-    const driver_id = assign[zone];
-    if (!driver_id) return toast.show("PICK A DRIVER FIRST", "red");
-    setBusy(zone);
-    try {
-      const r = await api<{ id: string; name: string }>("/routes/batch", { method: "POST", body: { zone, driver_id, service_date: day } });
-      toast.show(`${r.name} CREATED & OPTIMIZED`, "green");
-      refresh();
-      router.push(`/admin/route/${r.id}`);
-    } catch (e: any) {
-      toast.show(e.message, "red");
-    } finally {
-      setBusy(null);
-    }
-  };
+  const refresh = () => { an.refetch(); routes.refetch(); cards.refetch(); setup.refetch(); queryClient.invalidateQueries({ queryKey: ["dispatch-preview"] }); queryClient.invalidateQueries({ queryKey: ["zones"] }); };
 
   const reset = async () => {
     try {
@@ -115,6 +97,15 @@ export default function AdminDashboard() {
               <Ionicons name="chevron-forward" size={22} color={colors.onBrandPrimary} />
             </Pressable>
           ) : null}
+          {([["/admin/deliveries", "cube", "DELIVERIES & SEARCH", "Find any order by name, address or tracking code"],
+            ["/admin/live", "navigate", "LIVE TRACKING", "Every driver on a map"],
+            ["/admin/earnings", "cash", "DRIVER EARNINGS", "Estimated weekly pay per driver"]] as const).map(([href, icon, title, meta]) => (
+            <Pressable key={href} testID={`admin-link-${href.split("/").pop()}`} onPress={() => router.push(href)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+              <Ionicons name={icon} size={24} color={colors.onSurface} />
+              <View style={{ flex: 1, gap: 2 }}><Display style={s.rowTitle}>{title}</Display><Mono style={s.meta}>{meta}</Mono></View>
+              <Ionicons name="chevron-forward" size={22} color={colors.onSurface} />
+            </Pressable>
+          ))}
           <Pressable testID="admin-merchant-accounts-link" onPress={() => router.push("/admin/merchants")} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
             <Ionicons name="storefront" size={24} color={colors.onSurface} />
             <View style={{ flex: 1, gap: 2 }}>
@@ -270,37 +261,7 @@ export default function AdminDashboard() {
             );
           })}
 
-          <Mono style={s.section}>UNASSIGNED · DISPATCH BY DAY</Mono>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ height: 56, flexGrow: 0, borderBottomWidth: 2, borderColor: colors.border }} contentContainerStyle={{ gap: spacing.sm, alignItems: "center", paddingHorizontal: spacing.lg }}>
-            {days.map((d, i) => (
-              <Pressable key={d} testID={`batch-day-${i}`} onPress={() => setDay(d)} style={[s.chip, d === day && { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary }]}>
-                <Mono style={[s.chipText, d === day && { color: colors.onBrandPrimary }]}>{i === 0 ? "TODAY" : i === 1 ? "TMRW" : dayLabel(d)}</Mono>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <Mono style={s.section}>AUTO DISPATCH · NORTH / SOUTH / EAST / WEST</Mono>
-          <AutoDispatch day={day} onDone={refresh} notify={toast.show} />
-          <Mono style={s.section}>MANUAL · BATCH BY NEIGHBOURHOOD</Mono>
-          {zones.data?.length === 0 ? <Mono style={s.emptyText}>ALL ORDERS ASSIGNED</Mono> : null}
-          {zones.data?.map((z) => (
-            <View key={z.zone} style={s.zone} testID={`zone-${z.zone}`}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                <Display style={s.rowTitle}>{z.zone.toUpperCase()}</Display>
-                <Mono style={s.meta}>{z.postal_code} · {z.count} ORDERS</Mono>
-              </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }} style={{ height: 40, flexGrow: 0 }}>
-                {drivers.data?.map((d) => {
-                  const sel = assign[z.zone] === d.id;
-                  return (
-                    <Pressable key={d.id} testID={`zone-${z.zone}-driver-${d.id}`} onPress={() => setAssign((a) => ({ ...a, [z.zone]: d.id }))} style={[s.chip, sel && { backgroundColor: colors.surfaceInverse }]}>
-                      <Mono style={[s.chipText, sel && { color: colors.onSurfaceInverse }]}>{d.name.split(" ")[0].toUpperCase()} · {d.vehicle}</Mono>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-              <Btn testID={`zone-${z.zone}-batch-button`} label="BATCH & OPTIMIZE" icon="git-network" loading={busy === z.zone} onPress={() => batch(z.zone)} variant={assign[z.zone] ? "primary" : "outline"} />
-            </View>
-          ))}
+          <DispatchPanel onDone={refresh} notify={toast.show} />
         </ScrollView>
       )}
       {toast.node}

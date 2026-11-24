@@ -39,7 +39,7 @@ PRIVACY_SECTIONS = [
 
 def page(title: str, body: str) -> HTMLResponse:
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(title)} · DashLocal</title>
+<title>{escape(title)} · DashLocal</title><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>body{{margin:0;background:#F5F5F5;font-family:Georgia,'Times New Roman',serif;color:#333335}}
 .wrap{{max-width:760px;margin:0 auto;padding:32px 20px}}.logo{{font-family:Arial,sans-serif;font-weight:800;font-size:22px;letter-spacing:.5px}}
 .logo span{{color:#D7262E}}h1{{font-family:Arial,sans-serif;font-size:30px;margin:20px 0 4px}}.upd{{color:#77777A;font-size:14px;margin:0 0 16px}}

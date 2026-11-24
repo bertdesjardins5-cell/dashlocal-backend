@@ -8,6 +8,10 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <title>DashLocal</title>
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+        <meta name="theme-color" content="#D7262E" />
         <meta name="application-name" content="DashLocal" />
         <meta name="apple-mobile-web-app-title" content="DashLocal" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
