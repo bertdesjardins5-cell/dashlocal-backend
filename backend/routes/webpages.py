@@ -105,14 +105,14 @@ async def track_result(prefix: str, code: str, last4: str, request: Request) -> 
     if live:
         # Leaflet + OpenStreetMap; the page polls the public tracking feed (driver position only) every 15 s
         csp = (CSP.replace("default-src 'none'", f"default-src 'none'; script-src 'nonce-{nonce}' https://unpkg.com; connect-src 'self'")
-               .replace("img-src 'self' data:", "img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com")
+               .replace("img-src 'self' data:", "img-src 'self' data: https://server.arcgisonline.com https://unpkg.com")
                .replace("style-src 'unsafe-inline'", "style-src 'unsafe-inline' https://unpkg.com"))
         map_html = f"""<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <div id="map" style="height:300px;border-radius:12px;margin-top:14px"></div><p class="upd" id="seen">Driver location updates every 15 seconds.</p>
 <script nonce="{nonce}" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script nonce="{nonce}">(function(){{var home=[{priv['lat']},{priv['lng']}],drv=[{t['driver']['lat']},{t['driver']['lng']}];
 var map=L.map('map',{{zoomControl:true,attributionControl:true}});
-L.tileLayer('https://tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png',{{maxZoom:19,attribution:'&copy; OpenStreetMap'}}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{{z}}/{{y}}/{{x}}',{{maxZoom:19,attribution:'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap contributors'}}).addTo(map);
 var pin=function(c,t){{return L.divIcon({{className:'',html:'<div style="position:absolute;transform:translate(-50%,-50%);background:'+c+';color:#fff;font:700 12px Arial;padding:6px 8px;border-radius:14px;border:2px solid #fff;white-space:nowrap">'+t+'</div>',iconSize:[0,0]}})}};
 L.marker(home,{{icon:pin('#333335','You')}}).addTo(map);var d=L.marker(drv,{{icon:pin('#D7262E','Driver')}}).addTo(map);
 map.fitBounds([home,drv],{{padding:[60,60],maxZoom:16}});

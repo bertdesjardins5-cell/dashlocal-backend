@@ -16,7 +16,7 @@ const HTML = `<!doctype html><html><head><meta name="viewport" content="width=de
 <style>html,body,#m{margin:0;height:100%;background:#eee}.pin{display:flex;align-items:center;justify-content:center;font:700 12px monospace;color:#fff;border:2px solid #fff;box-sizing:border-box}</style>
 </head><body><div id="m"></div><script>
 var map=L.map('m',{zoomControl:false,attributionControl:true}).setView([43.45,-80.49],12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap contributors'}).addTo(map);
 var layer=L.layerGroup().addTo(map),lastKey='';
 window.render=function(d){layer.clearLayers();var pts=[];
  if(d.path.length>1)L.polyline(d.path,{color:d.c.line,weight:4,dashArray:'8 6'}).addTo(layer);

@@ -6,6 +6,11 @@ set -euo pipefail
 cd "$(dirname "$0")/../frontend"
 OUT=/tmp/dashlocal-webapp
 EXPO_PUBLIC_WEB_SAME_ORIGIN=1 npx expo export -p web --output-dir "$OUT" --clear
+# Fonts/icons land in assets/node_modules, which git (and so the deploy) ignores — rename it and fix the bundle paths.
+if [ -d "$OUT/assets/node_modules" ]; then
+  mv "$OUT/assets/node_modules" "$OUT/assets/vendor"
+  grep -rl "/assets/node_modules/" "$OUT/_expo" | xargs -r sed -i 's#/assets/node_modules/#/assets/vendor/#g'
+fi
 rm -rf ../backend/webapp.new && cp -r "$OUT" ../backend/webapp.new
 [ -d ../backend/webapp ] && mv ../backend/webapp ../backend/webapp.old
 mv ../backend/webapp.new ../backend/webapp && rm -rf ../backend/webapp.old
