@@ -2,7 +2,10 @@
 // and crashes the app on open without one; this needs no key. iOS keeps Apple Maps (RouteMap.tsx).
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { WebView } from "react-native-webview";
+import { WebView as RNWebView } from "react-native-webview";
+
+// react-native-webview's class typings resolve to `never` props under React 19 types; the runtime component is fine.
+const WebView = RNWebView as unknown as React.ComponentType<any>;
 import { useTheme } from "@/src/theme";
 import type { LatLng, Zone } from "@/src/api";
 
@@ -34,7 +37,7 @@ true;</script></body></html>`;
 
 export default function RouteMap({ markers, path = [], driver, height = 260, geofence, testID = "route-map", onMarkerPress, zone }: Props) {
   const { colors } = useTheme();
-  const ref = useRef<WebView>(null);
+  const ref = useRef<RNWebView>(null);
   const [ready, setReady] = useState(false);
   const toneColor = (t: MapMarker["tone"]) =>
     t === "red" ? colors.brandPrimary : t === "green" ? colors.success : t === "dark" ? colors.surfaceInverse : colors.muted;

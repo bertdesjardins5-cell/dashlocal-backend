@@ -136,7 +136,7 @@ export default function MerchantHome() {
         <Pressable testID="sign-out-button" onPress={signOut} style={s.iconBtn}><Ionicons name="log-out" size={22} color={colors.onSurfaceInverse} /></Pressable>
       } />
       {q.isLoading ? <Loading /> : q.error || !d ? <ErrorBlock message={(q.error as Error)?.message ?? "Not found"} onRetry={q.refetch} /> : (
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => q.refetch()} />}>
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => { q.refetch(); }} />}>
           <View style={s.totals}>
             {[
               { k: "ORDERS", v: d.counts.orders, id: "merchant-count-orders" },

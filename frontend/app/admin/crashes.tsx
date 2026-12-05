@@ -20,7 +20,7 @@ export default function CrashReports() {
     <View style={s.root} testID="admin-crashes-screen">
       <Header title="CRASH REPORTS" subtitle="ERRORS SENT FROM PHONES" />
       {q.isLoading ? <Loading /> : q.error ? <ErrorBlock message={(q.error as Error).message} onRetry={q.refetch} /> : (
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={q.refetch} />}>
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} />}>
           {!q.data?.length ? <Mono style={[s.meta, { padding: spacing.lg }]}>No crashes reported. Reports appear here when the app hits an error on a phone.</Mono> : null}
           {q.data?.map((c) => (
             <Pressable key={c.id} testID={`crash-${c.id}`} onPress={() => setOpen(open === c.id ? null : c.id)} style={s.row}>

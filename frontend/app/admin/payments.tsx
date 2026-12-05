@@ -44,7 +44,7 @@ export default function CustomerPaymentsScreen() {
           ListEmptyComponent={<Mono style={s.meta}>No customer card payments yet.</Mono>}
           contentContainerStyle={{ padding: spacing.md, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}
           refreshing={q.isRefetching}
-          onRefresh={q.refetch}
+          onRefresh={() => { q.refetch(); }}
           renderItem={({ item: r }) => (
             <Pressable testID={`payment-row-${r.payment_id}`} onPress={() => setSel(r)} style={({ pressed }) => [s.card, pressed && s.pressed]}>
               <View style={s.line}>

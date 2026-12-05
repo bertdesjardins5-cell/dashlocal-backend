@@ -40,7 +40,7 @@ export default function LaunchCleanupScreen() {
       <Header title="LAUNCH CLEANUP" subtitle="Remove all data before going live" />
       {q.isLoading ? <Loading /> : q.error ? <ErrorBlock message={(q.error as Error).message} onRetry={q.refetch} /> : d && (
         <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }}
-          keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={false} onRefresh={q.refetch} />}>
+          keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={false} onRefresh={() => { q.refetch(); }} />}>
           <View style={s.card}>
             <Display style={s.title}>WHAT GETS DELETED</Display>
             <Mono style={s.meta}>Every store, driver, login, order, route, invoice, rating and proof photo. Only your admin login stays.</Mono>

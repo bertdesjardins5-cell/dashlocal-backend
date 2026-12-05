@@ -101,7 +101,7 @@ export default function MerchantAccounts() {
         <Pressable testID="sign-out-button" onPress={() => clearSession()} style={s.iconBtn}><Ionicons name="log-out" size={22} color={colors.onSurfaceInverse} /></Pressable>
       } />
       <KeyboardAwareScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled" bottomOffset={24}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={() => q.refetch()} />}>
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => { q.refetch(); }} />}>
         <Mono style={s.section}>NEW STORE LOGIN</Mono>
         <View style={s.block}>
           {([

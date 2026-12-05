@@ -45,7 +45,7 @@ export default function SetupGuide() {
       <Header title="SETUP GUIDE" subtitle="Your first store, driver and prices" />
       {q.isLoading ? <Loading /> : q.error ? <ErrorBlock message={(q.error as Error).message} onRetry={q.refetch} /> : d && (
         <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }}
-          refreshControl={<RefreshControl refreshing={false} onRefresh={q.refetch} />}>
+          refreshControl={<RefreshControl refreshing={false} onRefresh={() => { q.refetch(); }} />}>
           <Mono style={s.meta} testID="setup-progress">{left === 0 ? "ALL SET — YOU'RE READY TO TAKE ORDERS" : `${3 - left} OF 3 DONE`}</Mono>
           {STEPS.map((st) => {
             const ok = d.steps[st.key];

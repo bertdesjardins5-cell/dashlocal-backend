@@ -44,7 +44,7 @@ export default function TermsReport() {
     <View style={s.root} testID="admin-terms-screen">
       <Header title="TERMS ACCEPTANCE" subtitle={d ? `VERSION ${d.version}` : undefined} />
       {q.isLoading ? <Loading /> : q.error ? <ErrorBlock message={(q.error as Error).message} onRetry={q.refetch} /> : d ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={q.refetch} />}>
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} />}>
           <View style={s.block}>
             <View style={s.stats}>
               <Pill label={`STORES ${storesOk}/${d.stores.length} ACCEPTED`} tone={storesOk === d.stores.length ? "green" : "yellow"} />

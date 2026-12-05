@@ -30,11 +30,11 @@ async function send(report: object) {
 export function reportError(e: any, fatal: boolean, where = "global") {
   const report = { message: String(e?.message ?? e).slice(0, 500), stack: String(e?.stack ?? "").slice(0, 4000), fatal, where, at: new Date().toISOString(), ...device() };
   AsyncStorage.setItem(KEY, JSON.stringify(report)).catch(() => {});
-  send(report).then((ok) => ok && AsyncStorage.removeItem(KEY).catch(() => {}));
+  send(report).then((ok) => { if (ok) AsyncStorage.removeItem(KEY).catch(() => {}); });
 }
 
 if (Platform.OS !== "web") {
-  const g: any = global as any;
+  const g: any = globalThis as any;
   const prev = g.ErrorUtils?.getGlobalHandler?.();
   g.ErrorUtils?.setGlobalHandler?.((e: any, fatal?: boolean) => {
     reportError(e, !!fatal);

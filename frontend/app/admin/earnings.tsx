@@ -68,7 +68,7 @@ export default function AdminEarnings() {
   return (
     <View style={s.root} testID="admin-earnings-screen">
       <Header title="DRIVER EARNINGS" subtitle="Estimated pay · not tax or payroll advice" />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={q.refetch} />}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} />}>
         <View style={s.weekBar}>
           <Pressable testID="earnings-prev-week" onPress={() => setWeek((w) => w - 1)} style={s.navBtn}><Mono style={s.navText}>← PREV</Mono></Pressable>
           <Mono style={s.week} testID="earnings-week-label">{week === 0 ? "THIS WEEK" : week === -1 ? "LAST WEEK" : "WEEK"} · {dayLabel(start)} – {dayLabel(end)} {start.slice(0, 4)}</Mono>

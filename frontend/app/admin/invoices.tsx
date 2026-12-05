@@ -61,7 +61,7 @@ export default function AdminInvoices() {
     <View style={s.root} testID="admin-invoices-screen">
       <Header title="INVOICES" subtitle={`Per delivery · ${biz.data?.hst_pct ?? 13}% HST`} />
       <KeyboardAwareScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled" bottomOffset={24}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={() => q.refetch()} />}>
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => { q.refetch(); }} />}>
         <View style={s.totals}>
           <View style={s.cell}><Display style={[s.val, { color: colors.brandPrimary }]} testID="admin-invoices-outstanding">{money(q.data?.outstanding ?? 0)}</Display><Mono style={s.label}>OUTSTANDING · {q.data?.unpaid_count ?? 0}</Mono></View>
           <View style={[s.cell, { borderLeftWidth: 2, borderColor: colors.border }]}><Display style={s.val}>{money(q.data?.paid ?? 0)}</Display><Mono style={s.label}>PAID</Mono></View>

@@ -39,7 +39,7 @@ export default function ReviewerKitScreen() {
       <Header title="PLAY STORE REVIEWER" subtitle="Test accounts for Google's app review" />
       {q.isLoading ? <Loading /> : q.error ? <ErrorBlock message={(q.error as Error).message} onRetry={q.refetch} /> : d && (
         <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }}
-          refreshControl={<RefreshControl refreshing={false} onRefresh={q.refetch} />}>
+          refreshControl={<RefreshControl refreshing={false} onRefresh={() => { q.refetch(); }} />}>
           <View style={s.card}>
             <Display style={s.title}>WHAT THIS CREATES</Display>
             <Mono style={s.meta}>A review store, a review driver and a 3-stop route for today in Downtown Kitchener. Terms are pre-accepted. Phone numbers are fictional, so no real texts are sent.</Mono>

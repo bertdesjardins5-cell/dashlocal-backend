@@ -44,7 +44,7 @@ export default function AdminDeliveries() {
         ))}
       </ScrollView>
       {list.isLoading ? <Loading /> : list.error ? <ErrorBlock message={(list.error as Error).message} onRetry={list.refetch} /> : (
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={list.refetch} />}>
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => { list.refetch(); }} />}>
           <Mono style={s.count} testID="deliveries-count">{list.data?.length ?? 0} DELIVER{list.data?.length === 1 ? "Y" : "IES"}{list.data?.length === 100 ? " (FIRST 100)" : ""}</Mono>
           {list.data?.length === 0 ? <Mono style={s.empty}>{q ? "Nothing matches that search." : "No deliveries for today yet."}</Mono> : null}
           {list.data?.map((d) => (
